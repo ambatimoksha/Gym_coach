@@ -1,6 +1,9 @@
 import streamlit as st
 import os
 import time
+
+# Ensure working directory is Main App/ (required on Streamlit Cloud when launched from repo root)
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
 import pandas as pd
 from services.auth.login_wall import render_login_wall
 from services.state.session_defaults import initial_session_defaults

@@ -1,1 +1,1 @@
-# Gym_coach
+# ai-gym-coach

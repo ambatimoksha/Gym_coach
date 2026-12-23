@@ -94,6 +94,6 @@ def inject_webrtc_styles():
         """
 
     if hasattr(st, "iframe"):
-        st.iframe(html_code, height=0)
+        st.iframe(html_code, height=1)
     else:
         components.html(html_code, height=0)

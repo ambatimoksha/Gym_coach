@@ -77,7 +77,14 @@ class VoicePipeline:
             if now - self.last_spoken_at < 5:
                 return None
             
-        text = self.llm.give_feedback(event, issue)
+        text = self.llm.give_feedback(event, issue) if self.llm else None
+        if not text:
+            fallback_messages = {
+                "workout_started": f"Starting {exercise}. Keep your form steady and controlled.",
+                "set_completed": f"Great job! Set completed for {exercise}.",
+                "workout_completed": f"Workout complete! Awesome effort on {exercise}.",
+            }
+            text = issue or fallback_messages.get(event)
         if not text:
             return None
 

@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 import base64
@@ -33,16 +34,15 @@ def inject_local_font(font_path, font_name):
     """, unsafe_allow_html=True)
 
 def inject_webrtc_styles():
-    font_path = os.path.join(os.getcwd(), "static", "AdobeClean.otf")
-    
+    font_path = str(Path(__file__).resolve().parent.parent.parent / "static" / "AdobeClean.otf")
+
     if not os.path.exists(font_path):
         return
 
     with open(font_path, "rb") as font_file:
         encoded_font = base64.b64encode(font_file.read()).decode()
 
-    components.html(
-        f"""
+    html_code = f"""
         <script>
         (function patchWebRTCStyles() {{
             function injectIntoIframe(iframe) {{
@@ -91,6 +91,9 @@ def inject_webrtc_styles():
             findAndPatch();
         }})();
         </script>
-        """,
-        height=0,
-    )
+        """
+
+    if hasattr(st, "iframe"):
+        st.iframe(html_code, height=0)
+    else:
+        components.html(html_code, height=0)

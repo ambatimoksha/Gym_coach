@@ -118,7 +118,7 @@ def main():
                 reps_per_set_val = int(reps or 0)
                 unsaved_reps = max(0, total_reps - last_saved_sets * reps_per_set_val) if reps_per_set_val > 0 else total_reps
                 elapsed = max(0, int(time.time() - st.session_state.get("set_cycle_started_at", time.time())))
-                if isinstance(user_id, int) and user_id > 0 and unsaved_reps > 0:
+                if isinstance(user_id, int) and user_id > 0 and (unsaved_reps > 0 or elapsed >= 2):
                     add_exercise(user_id, exercise, unsaved_reps, 0, elapsed)
                 
                 if st.session_state.voice_pipeline:

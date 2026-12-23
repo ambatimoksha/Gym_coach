@@ -200,25 +200,54 @@ def main():
             unsafe_allow_html=True,
         )
     else:
-        context = webrtc_streamer(
-            key="exercise-analysis",
-            mode=WebRtcMode.SENDRECV,
-            video_processor_factory=VideoProcessorClass,
-            rtc_configuration={"iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]},
-            media_stream_constraints={
-                "video": True,
-                "audio": False
-            },
-            async_processing=True
-        )
+        ice_servers = [
+            {
+                "urls": [
+                    "stun:stun.l.google.com:19302",
+                    "stun:stun1.l.google.com:19302",
+                    "stun:stun2.l.google.com:19302",
+                    "stun:stun.cloudflare.com:3478",
+                ]
+            }
+        ]
 
-        sync_metrics_update(context)
+        turn_url = os.environ.get("TURN_URL") or (st.secrets.get("TURN_URL") if hasattr(st, "secrets") else None)
+        turn_user = os.environ.get("TURN_USERNAME") or (st.secrets.get("TURN_USERNAME") if hasattr(st, "secrets") else None)
+        turn_cred = os.environ.get("TURN_CREDENTIAL") or (st.secrets.get("TURN_CREDENTIAL") if hasattr(st, "secrets") else None)
+        if turn_url:
+            turn_entry = {"urls": [turn_url]}
+            if turn_user:
+                turn_entry["username"] = turn_user
+            if turn_cred:
+                turn_entry["credential"] = turn_cred
+            ice_servers.append(turn_entry)
 
-        if context.state.playing:
-            time.sleep(0.25)
-            st.rerun()
+        try:
+            context = webrtc_streamer(
+                key="exercise-analysis",
+                mode=WebRtcMode.SENDRECV,
+                video_processor_factory=VideoProcessorClass,
+                rtc_configuration={"iceServers": ice_servers},
+                media_stream_constraints={
+                    "video": True,
+                    "audio": False
+                },
+                async_processing=True
+            )
 
-        inject_webrtc_styles()
+            sync_metrics_update(context)
+
+            if context.state.playing:
+                time.sleep(0.25)
+                st.rerun()
+
+            inject_webrtc_styles()
+        except OSError as exc:
+            st.warning(
+                "Camera WebRTC connection timed out or was blocked by your network. "
+                "Add a TURN server (`TURN_URL`, `TURN_USERNAME`, `TURN_CREDENTIAL`) in Streamlit Secrets "
+                f"or check your network firewall. (Details: {exc})"
+            )
 
     st.divider()
 

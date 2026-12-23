@@ -38,7 +38,7 @@ def main():
 
     initial_session_defaults()
 
-    if "voice_pipeline" not in st.session_state:
+    if st.session_state.get("voice_pipeline") is None:
         try:
             api_key = os.environ.get("GROQ_API_KEY", "")
 
@@ -52,7 +52,7 @@ def main():
                 st.session_state.voice_pipeline = VoicePipeline(llm_coach, tts)
             else:
                 st.session_state.voice_pipeline = None
-        except Exception as e:
+        except Exception:
             st.session_state.voice_pipeline = None
 
     workout_started = st.session_state.get("workout_started", False)
@@ -62,6 +62,9 @@ def main():
 
         if st.session_state.username:
             st.caption(f"👤 Login as {st.session_state.username}")
+
+        if st.session_state.get("voice_pipeline") is None:
+            st.caption("🔇 Voice coach disabled (set GROQ_API_KEY in Secrets)")
 
         st.divider()
 

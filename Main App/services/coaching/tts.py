@@ -11,7 +11,10 @@ class TextToSpeech:
         
         buffer = BytesIO()
 
-        gTTS(text=cleaned, lang=lang).write_to_fp(buffer)
+        try:
+            gTTS(text=cleaned, lang=lang).write_to_fp(buffer)
+        except Exception:
+            return None
 
         buffer.seek(0)
 

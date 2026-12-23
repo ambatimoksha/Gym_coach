@@ -9,11 +9,10 @@ from services.auth.login_wall import render_login_wall
 from services.state.session_defaults import initial_session_defaults
 from services.config.workout_config import EXERCISE_OPTIONS
 from services.ui.style_loader import load_css, inject_local_font, inject_webrtc_styles
-from services.persistence.exercise_repository import init_db
+from services.persistence.exercise_repository import init_db, add_exercise, get_users_exercises
 from streamlit_webrtc import webrtc_streamer, WebRtcMode
 from services.vision.exercise_video_processor import VideoProcessorClass
 from services.tracking.metrics import sync_metrics_update
-from services.persistence.exercise_repository import get_users_exercises
 from groq import Groq
 from services.coaching.llm import LLMCoach
 from services.coaching.tts import TextToSpeech
@@ -112,6 +111,15 @@ def main():
 
             if end_session_button:
                 st.session_state.workout_started = False
+
+                user_id = st.session_state.get("user_id", 0)
+                total_reps = int(st.session_state.get("reps") or 0)
+                last_saved_sets = int(st.session_state.get("last_saved_sets_completed") or 0)
+                reps_per_set_val = int(reps or 0)
+                unsaved_reps = max(0, total_reps - last_saved_sets * reps_per_set_val) if reps_per_set_val > 0 else total_reps
+                elapsed = max(0, int(time.time() - st.session_state.get("set_cycle_started_at", time.time())))
+                if isinstance(user_id, int) and user_id > 0 and unsaved_reps > 0:
+                    add_exercise(user_id, exercise, unsaved_reps, 0, elapsed)
                 
                 if st.session_state.voice_pipeline:
                     result = st.session_state.voice_pipeline.process_event(

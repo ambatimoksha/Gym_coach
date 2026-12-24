@@ -55,10 +55,28 @@ def main():
     workout_started = st.session_state.get("workout_started", False)
     
     with st.sidebar:
-        st.title("🏋️‍♂️ Apna AI Coach")
+        st.title("🏋️‍♂️ Moksha AI Coach")
 
         if st.session_state.username:
-            st.caption(f"👤 Login as {st.session_state.username}")
+            st.caption(f"👤 Logged in as **{st.session_state.username}**")
+
+        if st.button("🚪 Log Out", use_container_width=True, key="logout_button"):
+            for key in [
+                "user_id",
+                "username",
+                "workout_started",
+                "coach_feedback",
+                "audio_to_play",
+                "reps",
+                "sets_completed",
+                "current_set_reps",
+                "workout_complete",
+                "last_notified_sets_completed",
+                "last_notified_workout_complete",
+                "last_saved_sets_completed",
+            ]:
+                st.session_state.pop(key, None)
+            st.rerun()
 
         if st.session_state.get("voice_pipeline") and st.session_state.voice_pipeline.llm is None:
             st.caption("🔊 Basic voice cues active (set GROQ_API_KEY in Secrets for AI coaching)")
@@ -180,7 +198,7 @@ def main():
                 st.metric("Torso Angle", f"{st.session_state.torso_angle}°")
                 st.metric("Balance Status", st.session_state.balance_status)
 
-    st.title("AI Real-time GYM Coach")
+    st.title("Moksha AI Real-time GYM Coach")
     st.markdown("#### Real-time pose detection with proactive AI voice coaching")
  
     if st.session_state.get("audio_to_play"):
@@ -193,17 +211,9 @@ def main():
     if not workout_started:
         st.markdown(
             """
-            <div style="
-                border: 10px dashed #444;
-                border-radius: 0px;
-                padding: 48px 32px;
-                text-align: center;
-                color: #888;
-                margin-top: 32px;
-                margin-bottom: 32px;
-            ">
-                <h2 style="color:#ccc; margin-bottom:8px;">👈 Set your workout plan</h2>
-                <p style="font-size:1.05rem;">
+            <div class="workout-prompt-card">
+                <h2>👈 Set your workout plan</h2>
+                <p>
                     Choose your exercise, sets and reps in the sidebar,<br>
                     then click <strong>Start Workout</strong> to activate the camera and AI coach.
                 </p>

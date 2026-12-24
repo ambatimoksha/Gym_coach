@@ -1,8 +1,29 @@
+import hashlib
+import hmac
+import os
 import sqlite3
 import streamlit as st
 from pathlib import Path
 
 _DB_PATH = str(Path(__file__).parent.parent.parent / "data.db")
+
+
+def _hash_password(password: str, salt: bytes | None = None) -> str:
+    if salt is None:
+        salt = os.urandom(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 100_000)
+    return f"{salt.hex()}:{dk.hex()}"
+
+
+def _verify_password(password: str, stored_hash: str) -> bool:
+    try:
+        salt_hex, dk_hex = stored_hash.split(":", 1)
+        salt = bytes.fromhex(salt_hex)
+        expected = bytes.fromhex(dk_hex)
+    except (ValueError, AttributeError):
+        return False
+    actual = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 100_000)
+    return hmac.compare_digest(actual, expected)
 
 
 @st.cache_resource
@@ -19,12 +40,20 @@ def init_db() -> None:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS users (
-                id         INTEGER PRIMARY KEY AUTOINCREMENT,
-                username   TEXT UNIQUE NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                id            INTEGER PRIMARY KEY AUTOINCREMENT,
+                username      TEXT UNIQUE NOT NULL,
+                password_hash TEXT,
+                created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
             """
         )
+        columns = [
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(users)").fetchall()
+        ]
+        if "password_hash" not in columns:
+            conn.execute("ALTER TABLE users ADD COLUMN password_hash TEXT")
+
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS exercises (
@@ -40,7 +69,7 @@ def init_db() -> None:
         )
 
 
-def get_user(username: str) -> sqlite3.Row:
+def get_user(username: str) -> sqlite3.Row | None:
     conn = _get_connection()
 
     return conn.execute(
@@ -48,24 +77,43 @@ def get_user(username: str) -> sqlite3.Row:
     ).fetchone()
 
 
-def create_user(username: str) -> sqlite3.Row:
+def register_user(username: str, password: str) -> tuple[sqlite3.Row | None, str | None]:
+    clean_username = username.strip()
+    if not clean_username:
+        return None, "Username cannot be empty."
+    if len(password) < 4:
+        return None, "Password must be at least 4 characters long."
+    if get_user(clean_username) is not None:
+        return None, "Username already exists. Please log in or choose another name."
+
+    password_hash = _hash_password(password)
     conn = _get_connection()
-    
     with conn:
         conn.execute(
-            "INSERT INTO users (username) VALUES (?)", (username,)
+            "INSERT INTO users (username, password_hash) VALUES (?, ?)",
+            (clean_username, password_hash),
         )
 
-    return get_user(username) 
+    return get_user(clean_username), None
 
 
-def get_or_create_user(username: str) -> sqlite3.Row:
-    user = get_user(username)
+def authenticate_user(username: str, password: str) -> tuple[sqlite3.Row | None, str | None]:
+    clean_username = username.strip()
+    if not clean_username or not password:
+        return None, "Please enter both username and password."
 
+    user = get_user(clean_username)
     if user is None:
-        user = create_user(username)
-    
-    return user
+        return None, "Invalid username or password."
+
+    stored_hash = user["password_hash"]
+    if not stored_hash:
+        return None, "This account has no password set. Please register a new account."
+
+    if not _verify_password(password, stored_hash):
+        return None, "Invalid username or password."
+
+    return user, None
 
 
 def add_exercise(user_id, exercise_name, reps, sets, time):

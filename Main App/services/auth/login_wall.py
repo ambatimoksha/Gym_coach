@@ -10,7 +10,7 @@ def render_login_wall():
         """
         <div class="auth-hero">
             <div class="auth-badge">AI-POWERED FITNESS</div>
-            <h1 class="auth-title">🏋️‍♂️ Moksha AI GYM Coach</h1>
+            <h1 class="auth-title">🏋️‍♂️ AI GYM COACH</h1>
             <p class="auth-subtitle">
                 Real-time pose detection, rep counting, and proactive AI voice coaching.
             </p>

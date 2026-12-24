@@ -70,6 +70,9 @@ def main():
                 "user_id",
                 "username",
                 "workout_started",
+                "plan_exercise",
+                "plan_sets",
+                "plan_reps",
                 "coach_feedback",
                 "audio_to_play",
                 "reps",
@@ -91,7 +94,16 @@ def main():
         st.subheader("Workout Plan")
 
         if not workout_started:
-            plan_exercise = st.selectbox("Exercise", options=EXERCISE_OPTIONS, key="plan_exercise")
+            def _reset_plan_counts():
+                st.session_state.plan_sets = 0
+                st.session_state.plan_reps = 0
+
+            plan_exercise = st.selectbox(
+                "Exercise",
+                options=EXERCISE_OPTIONS,
+                key="plan_exercise",
+                on_change=_reset_plan_counts,
+            )
 
             plan_sets = st.number_input("Sets", min_value=0, max_value=50, key="plan_sets", step=1)
 

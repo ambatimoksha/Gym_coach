@@ -145,3 +145,12 @@ def get_users_exercises(user_id):
         SELECT * FROM exercises 
         WHERE user_id = ?
     """, (user_id,)).fetchall()
+
+
+def clear_user_exercises(user_id: int) -> None:
+    conn = _get_connection()
+
+    with conn:
+        conn.execute(
+            "DELETE FROM exercises WHERE user_id = ?", (user_id,)
+        )

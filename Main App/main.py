@@ -9,7 +9,12 @@ from services.auth.login_wall import render_login_wall
 from services.state.session_defaults import initial_session_defaults
 from services.config.workout_config import EXERCISE_OPTIONS
 from services.ui.style_loader import load_css, inject_local_font, inject_webrtc_styles
-from services.persistence.exercise_repository import init_db, add_exercise, get_users_exercises
+from services.persistence.exercise_repository import (
+    init_db,
+    add_exercise,
+    get_users_exercises,
+    clear_user_exercises,
+)
 from streamlit_webrtc import webrtc_streamer, WebRtcMode
 from services.vision.exercise_video_processor import VideoProcessorClass
 from services.tracking.metrics import sync_metrics_update
@@ -302,6 +307,9 @@ def main():
             }).reset_index()
             agg_df.index += 1
             st.table(agg_df, border="horizontal")
+            if st.button("🗑️ Clear History", key="clear_history_button"):
+                clear_user_exercises(user_id)
+                st.rerun()
         else:
             st.info("No workout history found.")
 
